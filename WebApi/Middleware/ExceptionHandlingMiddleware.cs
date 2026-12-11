@@ -23,6 +23,15 @@ public class ExceptionHandlingMiddleware
         {
             return;
         }
+        catch (WebApi.Services.ApiException exception)
+        {
+            if (context.Response.HasStarted) throw;
+            context.Response.Clear();
+            context.Response.StatusCode = exception.StatusCode;
+            var problem = new ProblemDetails { Status = exception.StatusCode, Title = exception.Message };
+            if (exception.Reason is not null) problem.Extensions["reason"] = exception.Reason;
+            await problemDetailsService.WriteAsync(new ProblemDetailsContext { HttpContext = context, ProblemDetails = problem });
+        }
         catch (Exception exception)
         {
             _logger.LogError(
